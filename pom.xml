@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.xbrl</groupId>
+    <artifactId>xbrl-system</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <packaging>jar</packaging>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.0</version>
+        <relativePath/>
+    </parent>
+
+    <properties>
+        <java.version>17</java.version>
+        <duckdb.version>0.10.1</duckdb.version>
+    </properties>
+
+    <dependencies>
+
+        <!-- ==========================================
+             SPRING BOOT CORE
+             ========================================== -->
+
+        <!-- Spring Batch - our pipeline engine
+             Simulates: Spark/Dataflow batch job
+             Maps to:   filingIngestionJob, resolvedRefreshJob -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-batch</artifactId>
+        </dependency>
+
+        <!-- Spring Web - REST endpoints for query layer (Stage 5)
+             Also used for SEC EDGAR API HTTP calls -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Spring JDBC - for all database operations
+             We use JdbcTemplate rather than JPA because
+             our schema is explicit and we want full SQL control
+             (important for natural key enforcement, MERGE statements) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+
+        <!-- ==========================================
+             DATABASES
+             ========================================== -->
+
+        <!-- DuckDB - simulates BigQuery (columnar layer)
+             Holds: FACT, FACT_DIMENSION, RESOLVED_FACTS tables
+             Why DuckDB: columnar storage, Parquet read/write,
+             analytical SQL with window functions,
+             same query patterns as BigQuery at small scale -->
+        <dependency>
+            <groupId>org.duckdb</groupId>
+            <artifactId>duckdb_jdbc</artifactId>
+            <version>${duckdb.version}</version>
+        </dependency>
+
+        <!-- PostgreSQL driver — simulates Cloud SQL / PostgreSQL
+             Holds: FILING, PIPELINE_RUN, FACT_QUALITY,
+                    CONCEPT_CROSSWALK, MEMBER_CROSSWALK,
+                    ENTITY_CROSSWALK, CROSSWALK_AUDIT,
+                    FILING_AMENDMENT, FILING_RETRACTION,
+                    MAPPING_SIGNAL, CURRENCY_CONVERSION
+             This is the actual production database driver —
+             no compatibility layer needed unlike H2 -->
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!-- ==========================================
+             UTILITIES
+             ========================================== -->
+
+        <!-- Jackson - JSON parsing for SEC EDGAR API responses
+             SEC companyfacts API returns JSON with all XBRL
+             facts for a company across all filings -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+
+        <!-- Lombok - reduces POJO boilerplate
+             Used on model classes: Fact, FilingRecord, etc. -->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- ==========================================
+             TESTING
+             ========================================== -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.batch</groupId>
+            <artifactId>spring-batch-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
